@@ -4,9 +4,27 @@
   "summary": "Incremental WHATWG Server-Sent Events parser with bounded lines, multiline data, IDs and retry hints.",
   "domain": "http-web",
   "use_when": "Parse an SSE event stream incrementally before applying HTTP transport or reconnect policy.",
-  "keywords": ["sse", "server-sent events", "eventsource", "streaming", "http", "parser"],
-  "latest": "",
-  "versions": {},
-  "imports": ["sse"],
-  "verified_targets": []
+  "keywords": [
+    "sse",
+    "server-sent events",
+    "eventsource",
+    "streaming",
+    "http",
+    "parser"
+  ],
+  "latest": "v0.1.0",
+  "versions": {
+    "v0.1.0": {
+      "url": "https://github.com/conkiubebong/tigr_sse/releases/download/v0.1.0/tigr_sse-v0.1.0.zip",
+      "sha256": "8c2377dc3789a621b860dbab80573ec9f06d78396235cc51cebb035c10343284",
+      "date": "2026-12-16",
+      "dependencies": {}
+    }
+  },
+  "imports": [
+    "sse"
+  ],
+  "verified_targets": [
+    "windows-x64"
+  ]
 }
