@@ -1,15 +1,23 @@
 # tigr_sse
 
-Sans-IO Server-Sent Events parser for incremental Tigr HTTP clients.
+Incremental, sans-IO Server-Sent Events parsing for Tigr. It implements the
+WHATWG event-stream field rules over `list[int]` byte chunks and leaves HTTP
+transport and reconnect scheduling to the caller.
 
 ## Install
 
-```sh
+```powershell
 daomai install tigr_sse
 ```
 
-## Import
+## Quick start
 
-```python
-import sse
+```tigr
+from sse import parse_sse
+
+events = parse_sse([100, 97, 116, 97, 58, 32, 104, 105, 10, 10])
+print(events[0].data)  # hi
 ```
+
+See [the documentation](sse/docs/README.md) for incremental parsing and
+limits.

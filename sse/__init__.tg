@@ -1,1 +1,215 @@
-# sse: public re-exports for tigr_sse
+"""Sans-IO Server-Sent Events (SSE) parser for Tigr.
+
+Feed byte lists as they arrive; the parser returns complete events and never
+reads a socket. HTTP transport and reconnect policy remain with the caller.
+"""
+
+SSE_PARTIAL: int = 0
+SSE_EVENT: int = 1
+SSE_ERROR: int = 2
+
+
+class SseEvent:
+    """One dispatched SSE message."""
+    event: str
+    data: str
+    last_event_id: str
+    retry_ms: int
+
+    def __init__(self) -> None:
+        self.event = ""
+        self.data = ""
+        self.last_event_id = ""
+        self.retry_ms = -1
+
+
+class SseParser:
+    """Incremental, bounded SSE event-stream parser."""
+    line: list[int]
+    data_lines: list[str]
+    event_type: str
+    event_id: str
+    retry_ms: int
+    state: int
+    error: str
+    max_line_bytes: int
+    max_data_bytes: int
+    data_bytes: int
+    saw_cr: bool
+
+    def __init__(self, max_line_bytes: int = 65536, max_data_bytes: int = 1048576) -> None:
+        self.line = []
+        self.data_lines = []
+        self.event_type = ""
+        self.event_id = ""
+        self.retry_ms = -1
+        self.state = SSE_PARTIAL
+        self.error = ""
+        self.max_line_bytes = max_line_bytes
+        self.max_data_bytes = max_data_bytes
+        self.data_bytes = 0
+        self.saw_cr = False
+
+    def _fail(self, name: str) -> None:
+        self.state = SSE_ERROR
+        self.error = name
+
+    def _dispatch(self, out: list[SseEvent]) -> None:
+        if len(self.data_lines) == 0:
+            return
+        ev: SseEvent = SseEvent()
+        ev.event = self.event_type
+        ev.data = "\n".join(self.data_lines)
+        ev.last_event_id = self.event_id
+        ev.retry_ms = self.retry_ms
+        out.append(ev)
+        self.data_lines = []
+        self.data_bytes = 0
+        self.event_type = ""
+        self.retry_ms = -1
+
+    def _line_text(self) -> str:
+        if len(self.line) == 0:
+            return ""
+        ascii_only: bool = True
+        for b0 in self.line:
+            if b0 >= 128:
+                ascii_only = False
+                break
+        if ascii_only:
+            chars: list[str] = []
+            for b1 in self.line:
+                chars.append(chr(b1))
+            return "".join(chars)
+        raw: list[u8] = []
+        for b in self.line:
+            raw.append(u8(b))
+        return raw.decode_utf8()
+
+    def _valid_utf8(self) -> bool:
+        i: int = 0
+        n: int = len(self.line)
+        while i < n:
+            b: int = self.line[i]
+            if b < 128:
+                i += 1
+            elif b >= 194 and b <= 223:
+                if i + 1 >= n or self.line[i + 1] < 128 or self.line[i + 1] > 191:
+                    return False
+                i += 2
+            elif b >= 224 and b <= 239:
+                if i + 2 >= n:
+                    return False
+                b1: int = self.line[i + 1]
+                b2: int = self.line[i + 2]
+                if b1 < 128 or b1 > 191 or b2 < 128 or b2 > 191:
+                    return False
+                if b == 224 and b1 < 160:
+                    return False
+                if b == 237 and b1 > 159:
+                    return False
+                i += 3
+            elif b >= 240 and b <= 244:
+                if i + 3 >= n:
+                    return False
+                b1 = self.line[i + 1]
+                b2 = self.line[i + 2]
+                b3: int = self.line[i + 3]
+                if b1 < 128 or b1 > 191 or b2 < 128 or b2 > 191 or b3 < 128 or b3 > 191:
+                    return False
+                if b == 240 and b1 < 144:
+                    return False
+                if b == 244 and b1 > 143:
+                    return False
+                i += 4
+            else:
+                return False
+        return True
+
+    def _line_done(self, out: list[SseEvent]) -> None:
+        if len(self.line) == 0:
+            self._dispatch(out)
+            return
+        if not self._valid_utf8():
+            self._fail("invalid-utf8")
+            return
+        text: str = self._line_text()
+        self.line = []
+        if len(text) > 0 and text[0] == ":":
+            return
+        colon: int = text.find(":")
+        field: str = text
+        value: str = ""
+        if colon >= 0:
+            field = text[0:colon]
+            value = text[colon + 1:]
+            if len(value) > 0 and value[0] == " ":
+                value = value[1:]
+        if field == "data":
+            self.data_bytes += len(value)
+            if self.data_bytes > self.max_data_bytes:
+                self._fail("data-too-large")
+            else:
+                self.data_lines.append(value)
+        elif field == "event":
+            self.event_type = value
+        elif field == "id":
+            if value.find("\x00") < 0:
+                self.event_id = value
+        elif field == "retry":
+            if len(value) > 0:
+                n: int = 0
+                valid: bool = True
+                for ch in value:
+                    c: int = ord(ch)
+                    if c < 48 or c > 57:
+                        valid = False
+                        break
+                    n = n * 10 + c - 48
+                if valid:
+                    self.retry_ms = n
+
+    def feed(self, buf: list[int]) -> list[SseEvent]:
+        """Consume bytes and return all complete events produced by ``buf``."""
+        out: list[SseEvent] = []
+        if self.state == SSE_ERROR:
+            return out
+        for raw in buf:
+            b: int = int(raw)
+            if b < 0 or b > 255:
+                self._fail("byte-range")
+                break
+            if self.saw_cr:
+                self.saw_cr = False
+                if b == 10:
+                    continue
+            if b == 10 or b == 13:
+                self._line_done(out)
+                if b == 13:
+                    self.saw_cr = True
+                if self.state == SSE_ERROR:
+                    break
+            else:
+                self.line.append(b)
+                if len(self.line) > self.max_line_bytes:
+                    self._fail("line-too-large")
+                    break
+        return out
+
+    def finish(self) -> list[SseEvent]:
+        """Flush a final unterminated line, as allowed at stream end."""
+        out: list[SseEvent] = []
+        if self.state != SSE_ERROR and len(self.line) > 0:
+            self._line_done(out)
+            self._dispatch(out)
+        return out
+
+
+def parse_sse(data: list[int], max_line_bytes: int = 65536, max_data_bytes: int = 1048576) -> list[SseEvent]:
+    """Parse one complete SSE byte sequence and return its dispatched events."""
+    parser: SseParser = SseParser(max_line_bytes, max_data_bytes)
+    out: list[SseEvent] = parser.feed(data)
+    tail: list[SseEvent] = parser.finish()
+    for ev in tail:
+        out.append(ev)
+    return out

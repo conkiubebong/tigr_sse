@@ -1,5 +1,4 @@
 work/
-planning/
-__tgcache__/
-*.exe
-*.zip
+__pycache__/
+*.pyc
+tests/__tgcache__/

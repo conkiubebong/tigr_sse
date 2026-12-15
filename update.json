@@ -1,14 +1,12 @@
 {
   "name": "tigr_sse",
   "description": "Sans-IO Server-Sent Events parser for incremental Tigr HTTP clients.",
-  "summary": "",
-  "domain": "",
-  "use_when": "",
-  "keywords": [],
+  "summary": "Incremental WHATWG Server-Sent Events parser with bounded lines, multiline data, IDs and retry hints.",
+  "domain": "http-web",
+  "use_when": "Parse an SSE event stream incrementally before applying HTTP transport or reconnect policy.",
+  "keywords": ["sse", "server-sent events", "eventsource", "streaming", "http", "parser"],
   "latest": "",
   "versions": {},
-  "imports": [
-    "sse"
-  ],
+  "imports": ["sse"],
   "verified_targets": []
 }

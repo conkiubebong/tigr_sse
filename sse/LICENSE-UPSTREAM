@@ -1,0 +1,16 @@
+Upstream references
+===================
+
+launchdarkly/rust-eventsource-client
+  https://github.com/launchdarkly/rust-eventsource-client
+  MIT License and Apache License 2.0 (dual licensed)
+  Used as a behavioral reference for EventSource client fields and retrying.
+
+tmaxmax/go-sse
+  https://github.com/tmaxmax/go-sse
+  MIT License
+  Used as a behavioral reference for WHATWG event-stream parsing and tests.
+
+WHATWG HTML Standard
+  https://html.spec.whatwg.org/multipage/server-sent-events.html
+  Living standard; normative protocol reference.

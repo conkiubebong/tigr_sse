@@ -1,0 +1,56 @@
+from sse import SseParser, SSE_ERROR, parse_sse
+
+
+class Test:
+    passed: int
+    failed: int
+
+    def __init__(self) -> None:
+        self.passed = 0
+        self.failed = 0
+
+    def ok(self, value: bool, name: str) -> None:
+        if value:
+            self.passed += 1
+        else:
+            self.failed += 1
+            print("FAIL " + name)
+
+
+def ascii_bytes(text: str) -> list[int]:
+    out: list[int] = []
+    for ch in text:
+        out.append(ord(ch))
+    return out
+
+
+t: Test = Test()
+events = parse_sse(ascii_bytes("event: update\ndata: one\ndata: two\nid: 42\nretry: 1500\n\n"))
+t.ok(len(events) == 1, "one event")
+t.ok(events[0].event == "update", "event type")
+t.ok(events[0].data == "one\ntwo", "multiline data")
+t.ok(events[0].last_event_id == "42", "event id")
+t.ok(events[0].retry_ms == 1500, "retry")
+oracle_events = parse_sse(ascii_bytes("event: update\ndata: one\ndata: two\nid: 42\nretry: 1500\n\n: heartbeat\n\ndata: final\nid: 43\n\n"))
+t.ok(len(oracle_events) == 2, "Go tmaxmax differential count")
+t.ok(oracle_events[0].event == "update" and oracle_events[0].data == "one\ntwo" and oracle_events[0].last_event_id == "42", "Go tmaxmax differential first")
+t.ok(oracle_events[1].data == "final" and oracle_events[1].last_event_id == "43", "Go tmaxmax differential second")
+
+p: SseParser = SseParser()
+part = p.feed(ascii_bytes("data: chunk\r"))
+t.ok(len(part) == 0, "partial CR")
+part = p.feed(ascii_bytes("\n\r\n"))
+t.ok(len(part) == 1 and part[0].data == "chunk", "split CRLF")
+
+comments = parse_sse(ascii_bytes(": heartbeat\n\ndata: ok\n\n"))
+t.ok(len(comments) == 1 and comments[0].data == "ok", "comment")
+
+bad: SseParser = SseParser(4, 32)
+bad.feed(ascii_bytes("data: too long\n"))
+t.ok(bad.state == SSE_ERROR and bad.error == "line-too-large", "line limit")
+
+invalid: SseParser = SseParser()
+invalid.feed([100, 97, 116, 97, 58, 255, 10])
+t.ok(invalid.state == SSE_ERROR and invalid.error == "invalid-utf8", "invalid UTF-8")
+
+print(str(t.passed) + " passed, " + str(t.failed) + " failed")
