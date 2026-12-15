@@ -1,5 +1,14 @@
 # Module map
 
+## Capabilities
+
+| Capability | Public API | Verified target |
+| --- | --- | --- |
+| Incremental SSE parsing | `SseParser` | windows-x64 |
+| Complete-buffer parsing | `parse_sse` | windows-x64 |
+
+The public import is `sse`; install with `daomai install tigr_sse`.
+
 ## Scope
 
 This module ports the protocol parsing portion needed by an SSE client. It is

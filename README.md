@@ -21,3 +21,12 @@ print(events[0].data)  # hi
 
 See [the documentation](sse/docs/README.md) for incremental parsing and
 limits.
+
+## Capabilities
+
+- `SseParser`: incremental UTF-8/event-stream parsing with multiline `data`,
+  `id`, `event` and `retry` fields.
+- `parse_sse`: bounded complete-buffer convenience parser.
+
+Runtime: DaoMai/Tigr on Windows x64; no third-party module dependencies. The
+module does not open HTTP sockets, schedule reconnects or enforce TLS.
