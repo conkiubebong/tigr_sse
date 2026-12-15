@@ -12,11 +12,17 @@
     "http",
     "parser"
   ],
-  "latest": "v0.1.0",
+  "latest": "v0.1.1",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr_sse/releases/download/v0.1.0/tigr_sse-v0.1.0.zip",
       "sha256": "8c2377dc3789a621b860dbab80573ec9f06d78396235cc51cebb035c10343284",
+      "date": "2026-12-16",
+      "dependencies": {}
+    },
+    "v0.1.1": {
+      "url": "https://github.com/conkiubebong/tigr_sse/releases/download/v0.1.1/tigr_sse-v0.1.1.zip",
+      "sha256": "70437eeb06369fe32555dfc057ebd5238d549977d968f6b882d6c9e7415061a6",
       "date": "2026-12-16",
       "dependencies": {}
     }
