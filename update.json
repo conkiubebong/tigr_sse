@@ -1,0 +1,14 @@
+{
+  "name": "tigr_sse",
+  "description": "Sans-IO Server-Sent Events parser for incremental Tigr HTTP clients.",
+  "summary": "",
+  "domain": "",
+  "use_when": "",
+  "keywords": [],
+  "latest": "",
+  "versions": {},
+  "imports": [
+    "sse"
+  ],
+  "verified_targets": []
+}
