@@ -2,3 +2,8 @@ work/
 __pycache__/
 *.pyc
 tests/__tgcache__/
+planning/
+__tgcache__/
+*.exe
+*.zip
+modules/
