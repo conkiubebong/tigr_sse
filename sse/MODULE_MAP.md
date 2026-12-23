@@ -19,7 +19,7 @@ close an HTTP connection.
 
 - WHATWG HTML Server-sent events, event-stream interpretation:
   https://html.spec.whatwg.org/multipage/server-sent-events.html
-- `launchdarkly/rust-eventsource-client`, dual MIT/Apache-2.0. Used as a
+- `launchdarkly/rust-eventsource-client`, Apache-2.0. Used as a
   reference for client-facing event fields and retry state, not copied.
 - `tmaxmax/go-sse`, MIT. Used as a reference for spec-compliant parser
   behavior, multiline data and bounded event input, not copied.

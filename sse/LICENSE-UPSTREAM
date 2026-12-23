@@ -3,7 +3,8 @@ Upstream references
 
 launchdarkly/rust-eventsource-client
   https://github.com/launchdarkly/rust-eventsource-client
-  MIT License and Apache License 2.0 (dual licensed)
+  Apache License 2.0
+  Copyright 2019 Catamorphic, Co.
   Used as a behavioral reference for EventSource client fields and retrying.
 
 tmaxmax/go-sse
